@@ -293,3 +293,34 @@ class SalomonAltar(TileKind):
         g.add_log("event", player, event=self.id, appeared=1)
         g.add_coins(player, -self.PRICE)
         g.replace_die(player, "salomon")
+
+
+# ── 사다리 ──
+
+LADDER_PREFIX = "wdc:ladder>"
+"""사다리 칸 id는 'wdc:ladder>목적지칸번호' (예: wdc:ladder>37). 보드마다 목적지가 달라서 id에 넣음.
+registry가 보드를 훑어서 필요한 사다리 칸을 TILE_KINDS에 자동 등록한다."""
+
+
+class Ladder(TileKind):
+    """사다리: 멈추면 사다리로 이어진 칸으로 순간이동. 도착한 칸의 효과도 받는다.
+    엔진에 뒤로 가기가 없어서 사다리는 위(앞 번호)로만 올라간다."""
+
+    id = "wdc:ladder"
+
+    def __init__(self, dest: int) -> None:
+        self.dest = dest
+        # UI(screen.py)가 getattr로 읽어 가는 표시용 값
+        self.name = "사다리"
+        self.desc = f"멈추면 {dest}번 칸으로 올라간다"
+        self.label = f"↑{dest}"
+        self.color = (120, 92, 52)
+
+    @classmethod
+    def from_kind(cls, kind: str) -> Ladder:
+        return cls(int(kind.removeprefix(LADDER_PREFIX)))
+
+    def on_land(self, g: Game, player: Player) -> None:
+        steps = self.dest - player.pos
+        g.add_log("event", player, event=self.id, dest=self.dest)
+        g.move(player, steps, is_teleport=True)

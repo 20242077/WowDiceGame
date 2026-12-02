@@ -33,6 +33,7 @@ BOARDS: dict[str, Callable[[], Board]] = {
     "wdc_heaven": boards.wdc_heaven,
     "wdc_abyss": boards.wdc_abyss,
     "wdc_sprint": boards.wdc_sprint,
+    "wdc_helix": boards.wdc_helix,
 }
 
 _TILE_CLASSES: list[type[TileKind]] = [
@@ -63,6 +64,12 @@ _TILE_CLASSES: list[type[TileKind]] = [
 ]
 
 TILE_KINDS: dict[str, TileKind] = {cls.id: cls() for cls in _TILE_CLASSES}
+
+# 사다리 칸은 보드마다 목적지가 달라서 보드를 훑어 자동 등록 (id: wdc:ladder>목적지)
+for _make_board in BOARDS.values():
+    for _tile in _make_board().tiles:
+        if _tile.kind.startswith(tiles.LADDER_PREFIX) and _tile.kind not in TILE_KINDS:
+            TILE_KINDS[_tile.kind] = tiles.Ladder.from_kind(_tile.kind)
 
 SHOP: dict[str, int] = {
     "lucky_d6": 5,
