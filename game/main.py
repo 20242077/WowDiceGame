@@ -1,68 +1,29 @@
-# python -m game.main host p1 2
-# python -m game.main join p2 127.0.0.1
-import sys
-import time
-
-from game.core.actions import Action, Buy, EndTurn, RollDice, UseActive
-from game.core.game import Game, IllegalAction
+from game.core.game import Game
 from game.network import Guest, Host
+from game.ui.menu import run_menu
+from game.ui.screen import run_screen
 
-
-def describe(game: Game, action: Action) -> str:
-    if isinstance(action, RollDice):
-        return "주사위 굴리기"
-    if isinstance(action, EndTurn):
-        return "턴 엔드"
-    if isinstance(action, Buy):
-        return f"{action.die_id} 업그레이드"
-    if isinstance(action, UseActive):
-        effect = game.current_player().die.effects[action.effect_index]
-        return f"{effect.name} 효과 사용"
-    return str(action)
-
-
-def print_state(game: Game) -> None:
-    for p in game.players:
-        print(f"  {p.nickname} / {p.pos}번 칸 / 코인 {p.coins} / 주사위 {p.die.id}")
+START_DIE = "basic_d6"
+START_COINS = 3
 
 
 def main() -> None:
+    choice = run_menu()
+    if choice is None:
+        return
+
     net: Host | Guest
-    if sys.argv[1] == "host":
-        net = Host(sys.argv[2], int(sys.argv[3]))
+    if choice.mode == "host":
+        if choice.player_count is None:
+            return
+        net = Host(choice.nickname, choice.player_count, choice.board)
     else:
-        net = Guest(sys.argv[2], sys.argv[3])
+        if choice.address is None:
+            return
+        net = Guest(choice.nickname, choice.address)
 
-    game = Game.new(net.seed, net.players, "basic", "basic_d6", start_coins=3)
-    waiting = False
-
-    while True:
-        received = net.receive()
-        for action in received:
-            try:
-                game.apply(action)
-            except IllegalAction:
-                pass
-        if received:
-            waiting = False
-
-        if game.winner is not None:
-            print(f"{game.winner} 승리")
-            break
-
-        actions = game.legal_actions(net.my_pid)
-        if not actions or waiting:
-            time.sleep(0.1)
-            continue
-
-        print_state(game)
-        for i, action in enumerate(actions):
-            print(f"{i}: {describe(game, action)}")
-        text = input("번호")
-        if not text.isdigit() or int(text) >= len(actions):
-            continue
-        net.send(actions[int(text)])
-        waiting = True
+    game = Game.new(net.seed, net.players, net.board, START_DIE, start_coins=START_COINS)
+    run_screen(game, net)
 
 
 if __name__ == "__main__":

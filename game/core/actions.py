@@ -1,8 +1,3 @@
-"""Action // 플레이어가 직접 하는 행동(선언) 모음
-
-네트워크로 오가는 건 Action뿐이다. 변환은 game/net/protocol.py
-"""
-
 from dataclasses import dataclass
 
 
